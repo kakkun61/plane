@@ -91,13 +91,13 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
 
   return (
     <div
+      role="presentation"
       className="sticky bottom-0 z-[4] bg-surface-1 sm:static"
       onKeyDown={(e) => {
         if (
           e.key === "Enter" &&
           !e.shiftKey &&
-          !e.ctrlKey &&
-          !e.metaKey &&
+          (e.ctrlKey || e.metaKey) &&
           !isEmpty &&
           !isSubmitting &&
           editorRef.current?.isEditorReadyToDiscard()
@@ -146,11 +146,6 @@ export const CommentCreate = observer(function CommentCreate(props: TCommentCrea
                     value={"<p></p>"}
                     workspaceSlug={workspaceSlug}
                     projectId={projectId}
-                    onEnterKeyPress={(e) => {
-                      if (!isEmpty && !isSubmitting) {
-                        handleSubmit(onSubmit)(e);
-                      }
-                    }}
                     ref={editorRef}
                     handleEditorReady={setIsEditorReady}
                     initialValue={value ?? "<p></p>"}

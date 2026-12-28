@@ -126,7 +126,15 @@ export const CommentCardEditForm = observer(function CommentCardEditForm(props: 
           role="presentation"
           className="w-full"
           onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && !isEmpty) handleSubmit(onEnter)(e);
+            if (
+              e.key === "Enter" &&
+              !e.shiftKey &&
+              (e.ctrlKey || e.metaKey) &&
+              !isEmpty &&
+              !isSubmitting &&
+              editorRef.current?.isEditorReadyToDiscard()
+            )
+              handleSubmit(onEnter)(e);
           }}
         >
           <LiteTextEditor
@@ -139,11 +147,6 @@ export const CommentCardEditForm = observer(function CommentCardEditForm(props: 
             value={null}
             handleEditorReady={setIsEditorReady}
             onChange={(_comment_json, comment_html) => setValue("comment_html", comment_html)}
-            onEnterKeyPress={(e) => {
-              if (!isEmpty && !isSubmitting) {
-                handleSubmit(onEnter)(e);
-              }
-            }}
             showSubmitButton={false}
             uploadFile={async (blockId, file) => {
               const { asset_id } = await activityOperations.uploadCommentAsset(blockId, file, comment.id);

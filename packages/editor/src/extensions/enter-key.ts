@@ -14,7 +14,7 @@ export const EnterKeyExtension = (onEnterKeyPress?: () => void) =>
 
     addKeyboardShortcuts(this) {
       return {
-        Enter: () => {
+        "Mod-Enter": () => {
           const { activeDropbarExtensions } = this.editor.storage.utility;
 
           if (activeDropbarExtensions.length === 0) {
