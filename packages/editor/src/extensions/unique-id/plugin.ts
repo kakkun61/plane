@@ -9,15 +9,21 @@ import { Fragment, Slice } from "@tiptap/pm/model";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import type { Transaction } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 // types
 import type { UniqueIDOptions } from "./extension";
 // utils
-import { createIdsForView } from "./utils";
+import { createIdsAfterComposition, createIdsForView } from "./utils";
+
+// ProseMirror finishes a composition 20ms after `compositionend`
+const COMPOSITION_END_DELAY = 50;
 
 export const createUniqueIDPlugin = (options: UniqueIDOptions) => {
   let dragSourceElement: Element | null = null;
   let transformPasted = false;
   let syncHandler: (() => void) | null = null;
+  let editorView: EditorView | null = null;
+  let compositionTimeout: ReturnType<typeof setTimeout> | undefined;
 
   return new Plugin({
     key: new PluginKey("uniqueID"),
@@ -34,6 +40,10 @@ export const createUniqueIDPlugin = (options: UniqueIDOptions) => {
       }
 
       if (!hasDocChanges || filterTransactions) {
+        return;
+      }
+
+      if (editorView?.composing) {
         return;
       }
 
@@ -108,6 +118,8 @@ export const createUniqueIDPlugin = (options: UniqueIDOptions) => {
 
     // we register a global drag handler to track the current drag source element
     view(view) {
+      editorView = view;
+
       const handleDragstart = (event: DragEvent) => {
         dragSourceElement = view.dom.parentElement?.contains(event.target as Element) ? view.dom.parentElement : null;
       };
@@ -132,6 +144,8 @@ export const createUniqueIDPlugin = (options: UniqueIDOptions) => {
 
       return {
         destroy() {
+          clearTimeout(compositionTimeout);
+          editorView = null;
           window.removeEventListener("dragstart", handleDragstart);
 
           // Clean up provider sync listener if it exists
@@ -155,6 +169,12 @@ export const createUniqueIDPlugin = (options: UniqueIDOptions) => {
             dragSourceElement = null;
             transformPasted = true;
           }
+
+          return false;
+        },
+        compositionend: (view) => {
+          clearTimeout(compositionTimeout);
+          compositionTimeout = setTimeout(() => createIdsAfterComposition(view, options), COMPOSITION_END_DELAY);
 
           return false;
         },
